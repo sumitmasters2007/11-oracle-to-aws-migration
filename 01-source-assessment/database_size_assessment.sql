@@ -12,6 +12,7 @@
 -- Compatibility: Oracle Database 19c
 -- Execution    : SQL*Plus / SQLcl / SQL Developer
 -- Access       : Read-only database access
+-- Important: Allocated datafile size is not the same as actual data volume or required AWS storage. For Aurora PostgreSQL, account for differences in storage architecture, indexes, data types, compression, and migration overhead. The report is an assessment baseline, not a final AWS sizing recommendation.
 -- ============================================================
 
 
