@@ -1,0 +1,395 @@
+-- ============================================================
+-- Copyright (c) 2026 Sumit Gupta
+-- Author       : Sumit Gupta
+-- Maintainer   : Sumit Gupta
+-- File Name    : 04_primary_key_assessment.sql
+-- Developed By : Sumit Gupta
+-- GitHub       : sumitmasters2007
+-- Repository   : Oracle to AWS Database Migration – Scripts Toolkit
+-- GitHub Path  : 11-oracle-to-aws-migration/04-schema-migration/04_primary_key_assessment.sql
+-- Purpose      : Assess primary key constraints across schemas
+-- Migration    : Oracle to AWS (RDS / EC2 / Aurora PostgreSQL)
+-- Compatibility: Oracle Database 19c
+-- Execution    : SQL*Plus / SQLcl / SQL Developer
+-- Access       : Read-only database access
+
+-- Description  :
+--   * Read-only assessment; no database objects are modified.
+--   * Composite primary keys are reported in column order.
+-- ============================================================
+
+SET ECHO ON
+SET FEEDBACK ON
+SET VERIFY OFF
+SET PAGESIZE 100
+SET LINESIZE 260
+SET TRIMSPOOL ON
+SET TAB OFF
+
+COLUMN OWNER FORMAT A25
+COLUMN TABLE_NAME FORMAT A40
+COLUMN CONSTRAINT_NAME FORMAT A35
+COLUMN COLUMN_NAMES FORMAT A90
+COLUMN STATUS FORMAT A12
+COLUMN VALIDATED FORMAT A15
+COLUMN INDEX_NAME FORMAT A35
+COLUMN UNIQUENESS FORMAT A12
+COLUMN DEFERRABLE FORMAT A15
+COLUMN GENERATED FORMAT A15
+
+PROMPT
+PROMPT =========================================================
+PROMPT 01. PRIMARY KEY CONSTRAINT COUNT BY SCHEMA
+PROMPT =========================================================
+
+SELECT
+    C.OWNER,
+    COUNT(*) AS PRIMARY_KEY_COUNT
+FROM DBA_CONSTRAINTS C
+JOIN DBA_USERS U
+    ON U.USERNAME = C.OWNER
+WHERE C.CONSTRAINT_TYPE = 'P'
+  AND U.ORACLE_MAINTAINED = 'N'
+GROUP BY C.OWNER
+ORDER BY PRIMARY_KEY_COUNT DESC;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 02. COMPLETE PRIMARY KEY INVENTORY
+PROMPT =========================================================
+
+SELECT
+    C.OWNER,
+    C.TABLE_NAME,
+    C.CONSTRAINT_NAME,
+    C.STATUS,
+    C.VALIDATED,
+    C.DEFERRABLE,
+    C.DEFERRED,
+    C.GENERATED,
+    C.INDEX_OWNER,
+    C.INDEX_NAME,
+    C.LAST_CHANGE
+FROM DBA_CONSTRAINTS C
+JOIN DBA_USERS U
+    ON U.USERNAME = C.OWNER
+WHERE C.CONSTRAINT_TYPE = 'P'
+  AND U.ORACLE_MAINTAINED = 'N'
+ORDER BY C.OWNER, C.TABLE_NAME;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 03. PRIMARY KEY COLUMN DETAILS
+PROMPT =========================================================
+
+SELECT
+    C.OWNER,
+    C.TABLE_NAME,
+    C.CONSTRAINT_NAME,
+    CC.POSITION,
+    CC.COLUMN_NAME,
+    TC.DATA_TYPE,
+    TC.DATA_LENGTH,
+    TC.DATA_PRECISION,
+    TC.DATA_SCALE,
+    TC.NULLABLE
+FROM DBA_CONSTRAINTS C
+JOIN DBA_CONS_COLUMNS CC
+    ON CC.OWNER = C.OWNER
+   AND CC.CONSTRAINT_NAME = C.CONSTRAINT_NAME
+   AND CC.TABLE_NAME = C.TABLE_NAME
+LEFT JOIN DBA_TAB_COLUMNS TC
+    ON TC.OWNER = CC.OWNER
+   AND TC.TABLE_NAME = CC.TABLE_NAME
+   AND TC.COLUMN_NAME = CC.COLUMN_NAME
+JOIN DBA_USERS U
+    ON U.USERNAME = C.OWNER
+WHERE C.CONSTRAINT_TYPE = 'P'
+  AND U.ORACLE_MAINTAINED = 'N'
+ORDER BY
+    C.OWNER,
+    C.TABLE_NAME,
+    CC.POSITION;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 04. PRIMARY KEY COLUMN LIST
+PROMPT =========================================================
+
+SELECT
+    C.OWNER,
+    C.TABLE_NAME,
+    C.CONSTRAINT_NAME,
+    COUNT(CC.COLUMN_NAME) AS PK_COLUMN_COUNT,
+    LISTAGG(CC.COLUMN_NAME, ', ')
+        WITHIN GROUP (ORDER BY CC.POSITION) AS COLUMN_NAMES,
+    CASE
+        WHEN COUNT(CC.COLUMN_NAME) = 1
+            THEN 'SINGLE COLUMN'
+        ELSE 'COMPOSITE'
+    END AS PK_TYPE
+FROM DBA_CONSTRAINTS C
+JOIN DBA_CONS_COLUMNS CC
+    ON CC.OWNER = C.OWNER
+   AND CC.CONSTRAINT_NAME = C.CONSTRAINT_NAME
+   AND CC.TABLE_NAME = C.TABLE_NAME
+JOIN DBA_USERS U
+    ON U.USERNAME = C.OWNER
+WHERE C.CONSTRAINT_TYPE = 'P'
+  AND U.ORACLE_MAINTAINED = 'N'
+GROUP BY
+    C.OWNER,
+    C.TABLE_NAME,
+    C.CONSTRAINT_NAME
+ORDER BY C.OWNER, C.TABLE_NAME;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 05. SINGLE-COLUMN VS COMPOSITE PRIMARY KEYS
+PROMPT =========================================================
+
+SELECT
+    PK_TYPE,
+    COUNT(*) AS TABLE_COUNT
+FROM (
+    SELECT
+        C.OWNER,
+        C.TABLE_NAME,
+        C.CONSTRAINT_NAME,
+        CASE
+            WHEN COUNT(*) = 1 THEN 'SINGLE COLUMN'
+            ELSE 'COMPOSITE'
+        END AS PK_TYPE
+    FROM DBA_CONSTRAINTS C
+    JOIN DBA_CONS_COLUMNS CC
+        ON CC.OWNER = C.OWNER
+       AND CC.CONSTRAINT_NAME = C.CONSTRAINT_NAME
+       AND CC.TABLE_NAME = C.TABLE_NAME
+    JOIN DBA_USERS U
+        ON U.USERNAME = C.OWNER
+    WHERE C.CONSTRAINT_TYPE = 'P'
+      AND U.ORACLE_MAINTAINED = 'N'
+    GROUP BY
+        C.OWNER,
+        C.TABLE_NAME,
+        C.CONSTRAINT_NAME
+)
+GROUP BY PK_TYPE
+ORDER BY PK_TYPE;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 06. PRIMARY KEY CONSTRAINT STATUS
+PROMPT =========================================================
+
+SELECT
+    C.OWNER,
+    C.STATUS,
+    C.VALIDATED,
+    COUNT(*) AS CONSTRAINT_COUNT
+FROM DBA_CONSTRAINTS C
+JOIN DBA_USERS U
+    ON U.USERNAME = C.OWNER
+WHERE C.CONSTRAINT_TYPE = 'P'
+  AND U.ORACLE_MAINTAINED = 'N'
+GROUP BY C.OWNER, C.STATUS, C.VALIDATED
+ORDER BY C.OWNER, C.STATUS, C.VALIDATED;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 07. DISABLED PRIMARY KEY CONSTRAINTS
+PROMPT =========================================================
+
+SELECT
+    OWNER,
+    TABLE_NAME,
+    CONSTRAINT_NAME,
+    STATUS,
+    VALIDATED,
+    INDEX_OWNER,
+    INDEX_NAME
+FROM DBA_CONSTRAINTS
+WHERE CONSTRAINT_TYPE = 'P'
+  AND STATUS = 'DISABLED'
+ORDER BY OWNER, TABLE_NAME;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 08. PRIMARY KEYS THAT ARE NOT VALIDATED
+PROMPT =========================================================
+
+SELECT
+    OWNER,
+    TABLE_NAME,
+    CONSTRAINT_NAME,
+    STATUS,
+    VALIDATED,
+    RELY
+FROM DBA_CONSTRAINTS
+WHERE CONSTRAINT_TYPE = 'P'
+  AND VALIDATED <> 'VALIDATED'
+ORDER BY OWNER, TABLE_NAME;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 09. PRIMARY KEY SUPPORTING INDEX DETAILS
+PROMPT =========================================================
+
+SELECT
+    C.OWNER,
+    C.TABLE_NAME,
+    C.CONSTRAINT_NAME,
+    C.INDEX_OWNER,
+    C.INDEX_NAME,
+    I.UNIQUENESS,
+    I.INDEX_TYPE,
+    I.STATUS AS INDEX_STATUS,
+    I.TABLESPACE_NAME,
+    I.PARTITIONED,
+    I.LOGGING
+FROM DBA_CONSTRAINTS C
+LEFT JOIN DBA_INDEXES I
+    ON I.OWNER = C.INDEX_OWNER
+   AND I.INDEX_NAME = C.INDEX_NAME
+WHERE C.CONSTRAINT_TYPE = 'P'
+ORDER BY C.OWNER, C.TABLE_NAME;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 10. PRIMARY KEY INDEX COLUMN DETAILS
+PROMPT =========================================================
+
+SELECT
+    C.OWNER,
+    C.TABLE_NAME,
+    C.CONSTRAINT_NAME,
+    C.INDEX_OWNER,
+    C.INDEX_NAME,
+    IC.COLUMN_POSITION,
+    IC.COLUMN_NAME,
+    IC.DESCEND
+FROM DBA_CONSTRAINTS C
+JOIN DBA_IND_COLUMNS IC
+    ON IC.INDEX_OWNER = C.INDEX_OWNER
+   AND IC.INDEX_NAME = C.INDEX_NAME
+   AND IC.TABLE_OWNER = C.OWNER
+   AND IC.TABLE_NAME = C.TABLE_NAME
+WHERE C.CONSTRAINT_TYPE = 'P'
+ORDER BY
+    C.OWNER,
+    C.TABLE_NAME,
+    IC.COLUMN_POSITION;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 11. TABLES WITHOUT PRIMARY KEY CONSTRAINTS
+PROMPT =========================================================
+
+SELECT
+    T.OWNER,
+    T.TABLE_NAME,
+    T.TABLESPACE_NAME,
+    T.NUM_ROWS,
+    T.LAST_ANALYZED,
+    T.PARTITIONED,
+    T.TEMPORARY
+FROM DBA_TABLES T
+JOIN DBA_USERS U
+    ON U.USERNAME = T.OWNER
+LEFT JOIN DBA_CONSTRAINTS C
+    ON C.OWNER = T.OWNER
+   AND C.TABLE_NAME = T.TABLE_NAME
+   AND C.CONSTRAINT_TYPE = 'P'
+WHERE U.ORACLE_MAINTAINED = 'N'
+  AND C.CONSTRAINT_NAME IS NULL
+ORDER BY T.OWNER, T.TABLE_NAME;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 12. TABLES WITHOUT PRIMARY KEY COUNT BY SCHEMA
+PROMPT =========================================================
+
+SELECT
+    T.OWNER,
+    COUNT(*) AS TABLES_WITHOUT_PK
+FROM DBA_TABLES T
+JOIN DBA_USERS U
+    ON U.USERNAME = T.OWNER
+LEFT JOIN DBA_CONSTRAINTS C
+    ON C.OWNER = T.OWNER
+   AND C.TABLE_NAME = T.TABLE_NAME
+   AND C.CONSTRAINT_TYPE = 'P'
+WHERE U.ORACLE_MAINTAINED = 'N'
+  AND C.CONSTRAINT_NAME IS NULL
+GROUP BY T.OWNER
+ORDER BY TABLES_WITHOUT_PK DESC;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 13. PRIMARY KEY CONSTRAINTS WITH DEFERRABLE PROPERTY
+PROMPT =========================================================
+
+SELECT
+    OWNER,
+    TABLE_NAME,
+    CONSTRAINT_NAME,
+    DEFERRABLE,
+    DEFERRED,
+    STATUS,
+    VALIDATED
+FROM DBA_CONSTRAINTS
+WHERE CONSTRAINT_TYPE = 'P'
+  AND DEFERRABLE = 'DEFERRABLE'
+ORDER BY OWNER, TABLE_NAME;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 14. PRIMARY KEY SUMMARY BY SCHEMA
+PROMPT =========================================================
+
+SELECT
+    U.USERNAME AS OWNER,
+    COUNT(DISTINCT T.TABLE_NAME) AS TOTAL_TABLES,
+    COUNT(DISTINCT C.TABLE_NAME) AS TABLES_WITH_PK,
+    COUNT(DISTINCT CASE
+        WHEN C.STATUS = 'ENABLED'
+         AND C.VALIDATED = 'VALIDATED'
+        THEN C.TABLE_NAME
+    END) AS ENABLED_VALIDATED_PK_TABLES,
+    COUNT(DISTINCT CASE
+        WHEN C.STATUS = 'DISABLED'
+        THEN C.TABLE_NAME
+    END) AS DISABLED_PK_TABLES,
+    COUNT(DISTINCT CASE
+        WHEN C.CONSTRAINT_NAME IS NULL
+        THEN T.TABLE_NAME
+    END) AS TABLES_WITHOUT_PK
+FROM DBA_USERS U
+LEFT JOIN DBA_TABLES T
+    ON T.OWNER = U.USERNAME
+LEFT JOIN DBA_CONSTRAINTS C
+    ON C.OWNER = T.OWNER
+   AND C.TABLE_NAME = T.TABLE_NAME
+   AND C.CONSTRAINT_TYPE = 'P'
+WHERE U.ORACLE_MAINTAINED = 'N'
+GROUP BY U.USERNAME
+ORDER BY U.USERNAME;
+
+PROMPT
+PROMPT =========================================================
+PROMPT 15. PRIMARY KEY ASSESSMENT COLLECTION METADATA
+PROMPT =========================================================
+
+SELECT
+    SYS_CONTEXT('USERENV', 'DB_NAME') AS DATABASE_NAME,
+    SYS_CONTEXT('USERENV', 'SESSION_USER') AS COLLECTION_USER,
+    SYS_CONTEXT('USERENV', 'CON_NAME') AS CONTAINER_NAME,
+    SYSDATE AS COLLECTION_DATE
+FROM DUAL;
+
+PROMPT
+PROMPT =========================================================
+PROMPT PRIMARY KEY ASSESSMENT COMPLETED
+PROMPT ============================================================
+
+SET VERIFY ON
