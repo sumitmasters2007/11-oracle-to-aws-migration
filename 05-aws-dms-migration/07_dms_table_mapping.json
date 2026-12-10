@@ -1,0 +1,101 @@
+
+{
+  "rules": [
+    {
+      "rule-type": "selection",
+      "rule-id": "1",
+      "rule-name": "include_portal_schema",
+      "object-locator": {
+        "schema-name": "PORTAL",
+        "table-name": "%"
+      },
+      "rule-action": "include",
+      "filters": []
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "2",
+      "rule-name": "exclude_audit_tables",
+      "object-locator": {
+        "schema-name": "PORTAL",
+        "table-name": "AUDIT_%"
+      },
+      "rule-action": "exclude"
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "3",
+      "rule-name": "exclude_temporary_tables",
+      "object-locator": {
+        "schema-name": "PORTAL",
+        "table-name": "TEMP_%"
+      },
+      "rule-action": "exclude"
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "4",
+      "rule-name": "include_customer_schema",
+      "object-locator": {
+        "schema-name": "CUSTOMER",
+        "table-name": "%"
+      },
+      "rule-action": "include",
+      "filters": []
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "5",
+      "rule-name": "exclude_customer_history",
+      "object-locator": {
+        "schema-name": "CUSTOMER",
+        "table-name": "CUSTOMER_HISTORY"
+      },
+      "rule-action": "exclude"
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "6",
+      "rule-name": "include_order_schema",
+      "object-locator": {
+        "schema-name": "ORDERS",
+        "table-name": "%"
+      },
+      "rule-action": "include",
+      "filters": []
+    },
+    {
+      "rule-type": "transformation",
+      "rule-id": "7",
+      "rule-name": "map_portal_schema",
+      "rule-target": "schema",
+      "object-locator": {
+        "schema-name": "PORTAL"
+      },
+      "rule-action": "rename",
+      "value": "portal"
+    },
+    {
+      "rule-type": "transformation",
+      "rule-id": "8",
+      "rule-name": "map_customer_schema",
+      "rule-target": "schema",
+      "object-locator": {
+        "schema-name": "CUSTOMER"
+      },
+      "rule-action": "rename",
+      "value": "customer"
+    },
+    {
+      "rule-type": "transformation",
+      "rule-id": "9",
+      "rule-name": "map_order_schema",
+      "rule-target": "schema",
+      "object-locator": {
+        "schema-name": "ORDERS"
+      },
+      "rule-action": "rename",
+      "value": "orders"
+    }
+  ]
+}
