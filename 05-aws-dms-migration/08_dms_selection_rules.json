@@ -1,0 +1,119 @@
+
+{
+  "rules": [
+    {
+      "rule-type": "selection",
+      "rule-id": "1",
+      "rule-name": "include_customers",
+      "object-locator": {
+        "schema-name": "PORTAL",
+        "table-name": "CUSTOMERS"
+      },
+      "rule-action": "include"
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "2",
+      "rule-name": "include_orders",
+      "object-locator": {
+        "schema-name": "PORTAL",
+        "table-name": "ORDERS"
+      },
+      "rule-action": "include"
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "3",
+      "rule-name": "include_order_items",
+      "object-locator": {
+        "schema-name": "PORTAL",
+        "table-name": "ORDER_ITEMS"
+      },
+      "rule-action": "include"
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "4",
+      "rule-name": "include_completed_transactions",
+      "object-locator": {
+        "schema-name": "PORTAL",
+        "table-name": "TRANSACTIONS"
+      },
+      "rule-action": "include",
+      "filters": [
+        {
+          "filter-type": "source",
+          "column-name": "STATUS",
+          "filter-conditions": [
+            {
+              "filter-operator": "eq",
+              "value": "COMPLETED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "5",
+      "rule-name": "include_active_customers",
+      "object-locator": {
+        "schema-name": "PORTAL",
+        "table-name": "CUSTOMER_PROFILE"
+      },
+      "rule-action": "include",
+      "filters": [
+        {
+          "filter-type": "source",
+          "column-name": "ACTIVE_FLAG",
+          "filter-conditions": [
+            {
+              "filter-operator": "eq",
+              "value": "Y"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "6",
+      "rule-name": "exclude_audit_log",
+      "object-locator": {
+        "schema-name": "PORTAL",
+        "table-name": "AUDIT_LOG"
+      },
+      "rule-action": "exclude"
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "7",
+      "rule-name": "exclude_temporary_tables",
+      "object-locator": {
+        "schema-name": "PORTAL",
+        "table-name": "TEMP_%"
+      },
+      "rule-action": "exclude"
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "8",
+      "rule-name": "include_customer_history",
+      "object-locator": {
+        "schema-name": "CUSTOMER",
+        "table-name": "CUSTOMER_HISTORY"
+      },
+      "rule-action": "include"
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "9",
+      "rule-name": "include_order_archive",
+      "object-locator": {
+        "schema-name": "ORDERS",
+        "table-name": "ORDER_ARCHIVE"
+      },
+      "rule-action": "include"
+    }
+  ]
+}
